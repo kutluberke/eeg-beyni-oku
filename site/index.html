@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyni oku</title>
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1da;
+  --left:#2f6db5; --right:#c2552d; --ball:#1d1d1b; --eeg:#3a3a37; --ok:#2e7d4f; --bad:#b23a2e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#151513; --panel:#1f1f1c; --ink:#efede6; --muted:#9e9c94; --line:#33322e;
+    --left:#6fa2e0; --right:#e48a62; --ball:#efede6; --eeg:#c9c7bf; --ok:#6cc28f; --bad:#e2766a;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#151513; --panel:#1f1f1c; --ink:#efede6; --muted:#9e9c94; --line:#33322e;
+  --left:#6fa2e0; --right:#e48a62; --ball:#efede6; --eeg:#c9c7bf; --ok:#6cc28f; --bad:#e2766a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 20px}
+.kisiler{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.kisiler button{flex:1 1 0;min-width:0;padding:10px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;cursor:pointer;font:inherit;text-align:left}
+.kisiler button[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.kisiler small{display:block;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+canvas{display:block;width:100%;height:180px}
+.ust{display:flex;justify-content:space-between;align-items:baseline;color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.pist{position:relative;height:56px;margin:18px 0 6px;border-radius:28px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--left) 18%,transparent),transparent 45%,transparent 55%,color-mix(in srgb,var(--right) 18%,transparent))}
+.pist::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;border-left:1px dashed var(--muted)}
+.top{position:absolute;top:8px;width:40px;height:40px;border-radius:50%;background:var(--ball);left:calc(50% - 20px);transition:left .45s cubic-bezier(.3,.7,.3,1)}
+.etiket{display:flex;justify-content:space-between;font-weight:600}
+.etiket .l{color:var(--left)} .etiket .r{color:var(--right)}
+.kontrol{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.kontrol button{padding:10px 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.kontrol button:disabled{opacity:.4;cursor:default}
+#durum{color:var(--muted)}
+#sonuc{margin-top:12px;min-height:1.5em;font-weight:600}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+
+.top.gizli{opacity:0}
+.top{transition:left .45s cubic-bezier(.3,.7,.3,1),opacity .3s}
+.skor{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.skor div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.skor b{display:block;font-size:1.4rem;line-height:1.2}
+.skor small{color:var(--muted)}
+@media (max-width:620px){.skor{grid-template-columns:repeat(2,1fr)}}
+.pist-ad{font-size:.85rem;color:var(--muted);margin-top:14px}
+.pist-ad b{color:var(--ink);font-weight:600}
+.top.halka{background:transparent;border:4px solid var(--ball)}
+.pist{margin:6px 0 6px}
+.soru{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.soru[hidden],.cubuklar[hidden]{display:none}
+.satir>span:first-child{flex:0 0 170px}
+@media (max-width:520px){.satir>span:first-child{flex-basis:100%}.satir .secim{flex:1}}
+.satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.secim{padding:10px 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.secim.sol{border-color:var(--left);color:var(--left)} .secim.sag{border-color:var(--right);color:var(--right)}
+.secim[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cubuklar{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:.9rem;margin:10px 0}
+.cubuk{height:12px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.cubuk i{position:absolute;left:0;top:0;bottom:0;background:var(--muted);border-radius:6px}
+.cubuk::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid var(--ink)}
+.ipucu-sw{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.9rem;cursor:pointer}
+.ozet{margin-top:14px;padding:14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.ozet[hidden]{display:none}
+details{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:.6em 0;color:var(--ink)}
+.not{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Beyni oku</h1>
+  <p class="lead">Bir kişi elini kıpırdatmadan sol ya da sağ elini hayal ediyor. EEG'ye bakıp hangi eli hayal ettiğini sen mi daha iyi bilirsin, yoksa yapay zekâ mı? Üstelik iki model var: biri bu kişiyi hiç tanımıyor, öteki tanıyor. 10 tur.</p>
+
+  <div class="kisiler" id="kisiler"></div>
+
+  <div class="skor">
+    <div><small>Sen</small><b id="s-sen">0/0</b><small id="s-sen-ayr">ipucusuz 0/0 · ipuculu 0/0</small></div>
+    <div><small>Tanımayan model</small><b id="s-model">0/0</b><small>bu kişiyi hiç görmedi</small></div>
+    <div><small>Tanıyan model</small><b id="s-model2">0/0</b><small>bu kişinin verisiyle</small></div>
+    <div><small>Yan bahis</small><b id="s-bahis">0/0</b><small>"model bilir mi?"</small></div>
+  </div>
+
+  <div class="panel">
+    <div class="ust"><span id="tur">Tur 1/10</span><span id="zaman">0,0 s</span></div>
+    <canvas id="eeg" aria-label="EEG sinyali"></canvas>
+    <div class="pist-ad"><b>● Tanımayan model</b> · 39 başka kişiyle eğitildi</div>
+    <div class="pist" aria-hidden="true"><div class="top gizli" id="top"></div></div>
+    <div class="etiket"><span class="l">← Sol el</span><span id="olasilik" style="color:var(--muted);font-weight:400">model gizli</span><span class="r">Sağ el →</span></div>
+    <div class="pist-ad"><b>○ Tanıyan model</b> · bu kişinin kendi ~30 denemesiyle eğitildi</div>
+    <div class="pist" aria-hidden="true"><div class="top halka gizli" id="top2"></div></div>
+    <div class="etiket"><span class="l">← Sol el</span><span id="olasilik2" style="color:var(--muted);font-weight:400">model gizli</span><span class="r">Sağ el →</span></div>
+    <div class="kontrol">
+      <button id="oynat">EEG'yi oynat</button>
+      <label class="ipucu-sw"><input type="checkbox" id="ipucu"> İpucunu göster</label>
+    </div>
+
+    <div class="soru" id="soru" hidden>
+      <div id="cubuklar" class="cubuklar" hidden>
+        <span>C3 <small class="not">sol beyin</small></span><div class="cubuk"><i id="c3"></i></div><span id="c3t"></span>
+        <span>C4 <small class="not">sağ beyin</small></span><div class="cubuk"><i id="c4"></i></div><span id="c4t"></span>
+      </div>
+      <div class="satir"><span>Tanımayan model bilecek mi? <span class="not">(isteğe bağlı)</span></span>
+        <button class="secim" data-bahis="1">Bilir</button><button class="secim" data-bahis="0">Bilemez</button></div>
+      <div class="satir"><span><b>Sence hangi el?</b></span>
+        <button class="secim sol" data-el="L">Sol el</button><button class="secim sag" data-el="R">Sağ el</button></div>
+    </div>
+
+    <div id="sonuc"></div>
+    <div class="ozet" id="ozet" hidden></div>
+  </div>
+
+  <details>
+    <summary>Nasıl okunur?</summary>
+    <p><b>Ne görüyorsun?</b> Bir kişinin kafasındaki üç elektrottan 3 saniyelik beyin sinyali. C3 sol beynin, C4 sağ beynin el bölgesinin üstünde. Kişi bu sırada sol ya da sağ elini oynattığını sadece hayal ediyor.</p>
+    <p><b>Toplar ne?</b> Modellerin cevabı. Model her 0,5 saniyede bir son 1 saniyeye bakıyor. Her top, o ana kadarki tahminlerin ortalamasına göre sola ya da sağa kayıyor. Sondaki konumu modelin nihai cevabı.</p>
+    <p><b>İki model ne?</b> Aynı yapay zekâ modeli iki farklı şekilde eğitildi. <b>Tanımayan</b> model 39 başka kişinin verisiyle eğitildi, bu kişinin hiçbir denemesini görmedi; yeni bir kullanıcının cihazı ilk taktığı an gibi. <b>Tanıyan</b> model ise yalnızca bu kişinin kendi kayıtlarıyla (~30 deneme) eğitildi. Hile yok: bir denemeyi tahmin ederken o denemenin kaydı eğitimde değildi.</p>
+    <p><b>İpucu ne?</b> Model değil, basit bir kural. Bir eli hayal edince karşı taraftaki beyinde 8-13 Hz'lik "mu ritmi" zayıflar. Sağ el hayal edilirse C3'teki çubuğun kısalması gerekir. Çubuklar bu kişinin kendi ortalamasına göre: orta çizgi olağan seviye, çizginin solunda kalan çubuk olağandan zayıf ritim demek.</p>
+    <p id="durust" class="not"></p>
+    <p class="not">Veri: PhysioNet EEG Motor Movement/Imagery (Schalk ve ark., 2004; Goldberger ve ark., 2000). Model: EEGNet (Lawhern ve ark., 2018).</p>
+  </details>
+  <p class="not" style="margin-top:20px">Kod ve yöntem: <a href="https://github.com/kutluberke/eeg-beyni-oku" style="color:inherit">GitHub</a> · Önceki proje: <a href="https://eeg-new-subject-gap-demo.vercel.app/" style="color:inherit">Yeni kişiye genelleme</a></p>
+</main>
+<script>
+const SURE = 3, TUR = 10;
+let VERI=null, kisi=null, sira=[], tur=0, calisiyor=false, sonP=[0.5,0.5], sonCizim=[null,0], aktif=null, bahis=null, skor;
+const $ = id => document.getElementById(id);
+const cv = $("eeg"), ctx = cv.getContext("2d");
+const renk = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const yuzde = p => "%" + Math.round(p * 100);
+const ort = a => a.reduce((x,y)=>x+y,0)/a.length;
+const elAdi = x => x==="R" ? "sağ el" : "sol el";
+
+function karistir(n){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function boyut(){ const r=devicePixelRatio||1; cv.width=cv.clientWidth*r; cv.height=cv.clientHeight*r; ctx.setTransform(r,0,0,r,0,0); }
+
+function ciz(deneme, t){
+  sonCizim=[deneme,t];
+  const W=cv.clientWidth, H=cv.clientHeight; ctx.clearRect(0,0,W,H);
+  const kanallar=VERI.kanallar, sf=VERI.sf, n=Math.min(Math.floor(t*sf), sf*SURE);
+  ctx.font="12px system-ui"; ctx.lineWidth=1.2;
+  kanallar.forEach((ad,k)=>{
+    const y0=H*(k+0.5)/kanallar.length, olcek=(H/kanallar.length)/2/60;   // ±60 µV bir şeride sığar
+    ctx.fillStyle=renk("--muted"); ctx.fillText(ad,0,y0-H/kanallar.length/2+14);
+    if(!deneme) return;
+    ctx.strokeStyle=renk("--eeg"); ctx.beginPath();
+    const x = i => 28 + (W-28)*i/(sf*SURE);
+    for(let i=0;i<n;i++){ const y=y0-deneme.eeg[k][i]*olcek; i?ctx.lineTo(x(i),y):ctx.moveTo(x(i),y); }
+    ctx.stroke();
+  });
+  ctx.strokeStyle=renk("--line"); ctx.setLineDash([3,4]);
+  VERI.pencere_son_s.forEach(s=>{ const xx=28+(W-28)*s/SURE; ctx.beginPath(); ctx.moveTo(xx,0); ctx.lineTo(xx,H); ctx.stroke(); });
+  ctx.setLineDash([]);
+}
+
+function topuKoy(p,i=0){ sonP[i]=p; const el=$(i?"top2":"top"), pist=el.parentElement.clientWidth; el.style.left=(8+(pist-56)*p)+"px"; }
+
+function skorYaz(){
+  const s=skor;
+  $("s-sen").textContent=`${s.sen}/${s.n}`;
+  $("s-sen-ayr").textContent=`ipucusuz ${s.senYok}/${s.nYok} · ipuculu ${s.senVar}/${s.nVar}`;
+  $("s-model").textContent=`${s.model}/${s.n}`;
+  $("s-model2").textContent=`${s.model2}/${s.n}`;
+  $("s-bahis").textContent=`${s.bahis}/${s.nBahis}`;
+}
+
+function kisiSec(k){
+  kisi=k; sira=karistir(k.denemeler.length).slice(0,TUR); tur=0;
+  skor={n:0,sen:0,model:0,model2:0,senYok:0,nYok:0,senVar:0,nVar:0,bahis:0,nBahis:0};
+  document.querySelectorAll("#kisiler button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.id==k.id));
+  $("ozet").hidden=true; $("oynat").hidden=false; $("oynat").disabled=false; $("oynat").textContent="EEG'yi oynat";
+  skorYaz(); turHazirla();
+  $("durust").textContent = `Dürüst not: bu kişinin 45 denemesinin tamamında tanımayan model ${yuzde(k.dogruluk)}, tanıyan model ${yuzde(k.dogruluk_tanir)}, ipucu kuralı ${yuzde(k.ipucu_dogruluk)} doğru. `+
+    `Tanımayan model bu kişiyi hiç görmedi; tanıyan model ve ipucu kuralı ise kişinin kendi verisinden yararlanıyor. Bu yüzden bazı kişilerde onlar öne geçebiliyor. `+
+    `45 denemede bu yüzdeler kabaca ±7 puan oynar.`;
+}
+
+function turHazirla(){
+  aktif=kisi.denemeler[sira[tur]]; bahis=null;
+  $("tur").textContent=`Tur ${tur+1}/${TUR} · Kişi ${kisi.id}`;
+  $("sonuc").textContent=""; $("soru").hidden=true; $("olasilik").textContent="model gizli"; $("olasilik2").textContent="model gizli";
+  $("top").classList.add("gizli"); $("top2").classList.add("gizli"); topuKoy(0.5); topuKoy(0.5,1); ciz(null,0); $("zaman").textContent="0,0 s";
+  document.querySelectorAll(".secim").forEach(b=>{b.setAttribute("aria-pressed","false"); b.disabled=false;});
+}
+
+function eegOynat(){
+  if(calisiyor) return; calisiyor=true; $("oynat").disabled=true;
+  const t0=performance.now();
+  (function kare(now){
+    const t=Math.min((now-t0)/1000,SURE); ciz(aktif,t); $("zaman").textContent=t.toFixed(1).replace(".",",")+" s";
+    if(t<SURE) return requestAnimationFrame(kare);
+    calisiyor=false; $("oynat").hidden=true; ipucuGoster(); $("soru").hidden=false;
+  })(t0);
+}
+
+function ipucuGoster(){
+  const ac=$("ipucu").checked && aktif.mu; $("cubuklar").hidden=!ac; if(!ac) return;
+  const w = v => Math.max(4, Math.min(100, v/2*100)) + "%";      // 1,0 = orta çizgi
+  const yaz = v => v>=1 ? `${yuzde(v-1)} güçlü` : `${yuzde(1-v)} zayıf`;
+  $("c3").style.width=w(aktif.mu[0]); $("c4").style.width=w(aktif.mu[1]);
+  $("c3t").textContent=yaz(aktif.mu[0]); $("c4t").textContent=yaz(aktif.mu[1]);
+}
+
+function cevapla(el){
+  if(calisiyor) return; calisiyor=true;
+  document.querySelectorAll(".secim").forEach(b=>b.disabled=true);
+  document.querySelector(`[data-el="${el}"]`).setAttribute("aria-pressed","true");
+  const ipuclu=!$("cubuklar").hidden;
+  $("top").classList.remove("gizli"); $("top2").classList.remove("gizli");
+  const p=aktif.p_sag, p2=aktif.p_sag_tanir; let k=0;
+  const etiket = o => o>=0.5 ? `sağ ${yuzde(o)}` : `sol ${yuzde(1-o)}`;
+  const adim=()=>{ k++; const o=ort(p.slice(0,k)), o2=ort(p2.slice(0,k)); topuKoy(o); topuKoy(o2,1);
+    $("olasilik").textContent=etiket(o); $("olasilik2").textContent=etiket(o2);
+    if(k<p.length) return setTimeout(adim,350);
+    setTimeout(()=>bitir(el,ipuclu),450); };
+  setTimeout(adim,200);
+}
+
+function bitir(el,ipuclu){
+  const model = ort(aktif.p_sag)>=0.5 ? "R" : "L", model2 = ort(aktif.p_sag_tanir)>=0.5 ? "R" : "L", g=aktif.dogru;
+  const senDogru = el===g, modelDogru = model===g, model2Dogru = model2===g;
+  skor.n++; skor.sen+=senDogru; skor.model+=modelDogru; skor.model2+=model2Dogru;
+  if(ipuclu){skor.nVar++; skor.senVar+=senDogru;} else {skor.nYok++; skor.senYok+=senDogru;}
+  let bahisMetin="";
+  if(bahis!==null){ skor.nBahis++; const b=(bahis===1)===modelDogru; skor.bahis+=b; bahisMetin=` · Bahis: <span class="${b?"ok":"bad"}">${b?"tuttu":"tutmadı"}</span>`; }
+  skorYaz();
+  $("sonuc").innerHTML = `Gerçek: <b>${elAdi(g)}</b> · Sen: <span class="${senDogru?"ok":"bad"}">${elAdi(el)}</span> · Tanımayan: <span class="${modelDogru?"ok":"bad"}">${elAdi(model)}</span> · Tanıyan: <span class="${model2Dogru?"ok":"bad"}">${elAdi(model2)}</span>${bahisMetin}`;
+  tur++; calisiyor=false;
+  if(tur<TUR){ $("oynat").hidden=false; $("oynat").disabled=false; $("oynat").textContent="Sonraki tur"; $("oynat").onclick=()=>{turHazirla(); eegOynat();}; }
+  else ozetGoster();
+}
+
+function ozetGoster(){
+  const s=skor, enIyiModel=Math.max(s.model,s.model2);
+  const kazanan = s.sen>enIyiModel ? "Bu maçı sen aldın. Ya çok iyisin ya da şanslıydın 😄" : s.sen<enIyiModel ? "Bu maçı modeller aldı." : "Berabere.";
+  $("ozet").hidden=false;
+  $("ozet").innerHTML = `<b>${kazanan}</b><br>Sen ${s.sen}/${s.n} · Tanımayan ${s.model}/${s.n} · Tanıyan ${s.model2}/${s.n}${s.nBahis?` · Bahis ${s.bahis}/${s.nBahis}`:""}<br>`+
+    `<span class="not">10 tur az: tek maçın sonucu çok oynar. Bu kişinin 45 denemesinin tamamında tanımayan model ${yuzde(kisi.dogruluk)}, tanıyan model ${yuzde(kisi.dogruluk_tanir)} doğru. Ham EEG'den bir insanın beklenen başarısı yaklaşık %50, yani yazı tura.</span>`+
+    `<div class="kontrol"><button id="tekrar">Yeni maç</button></div>`;
+  $("tekrar").onclick=()=>kisiSec(kisi);
+}
+
+document.querySelectorAll("[data-el]").forEach(b=>b.onclick=()=>cevapla(b.dataset.el));
+document.querySelectorAll("[data-bahis]").forEach(b=>b.onclick=()=>{ if(calisiyor) return; bahis=+b.dataset.bahis;
+  document.querySelectorAll("[data-bahis]").forEach(x=>x.setAttribute("aria-pressed", x===b)); });
+$("ipucu").onchange=()=>{ if(!$("soru").hidden && !calisiyor && document.querySelector('[data-el][aria-pressed="true"]')===null) ipucuGoster(); };
+
+fetch("oyun_data.json").then(r=>r.json()).then(v=>{
+  VERI=v; boyut();
+  v.kisiler.forEach(k=>{
+    const b=document.createElement("button"); b.dataset.id=k.id;
+    b.innerHTML=`${k.rol[0].toUpperCase()+k.rol.slice(1)}<small>Kişi ${k.id} · model ${yuzde(k.dogruluk)}</small>`;
+    b.onclick=()=>{ if(!calisiyor) kisiSec(k); }; $("kisiler").appendChild(b);
+  });
+  kisiSec(v.kisiler[0]);
+  $("oynat").onclick=eegOynat;
+  addEventListener("resize",()=>{ boyut(); ciz(...sonCizim); topuKoy(sonP[0]); topuKoy(sonP[1],1); });
+}).catch(()=>{ $("tur").textContent="Veri yüklenemedi (sayfayı bir yerel sunucuyla aç)."; });
+</script>
+</body>
+</html>
